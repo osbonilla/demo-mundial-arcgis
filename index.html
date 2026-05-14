@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Álbum Mundial 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --red:#C8102E; --gold:#F5A623; --dark:#0A0A0F; --card:#13131A;
+  --surface:#1C1C26; --border:#2A2A38; --text:#F0EFE8; --muted:#7A7A90;
+  --green:#2ECC71; --green-dim:#1a4a2e; --radius:8px;
+  --panel-left: 420px;
+}
+*{ box-sizing:border-box; margin:0; padding:0; }
+html,body{ height:100%; overflow:hidden; }
+body{
+  background:var(--dark); color:var(--text);
+  font-family:'DM Sans',sans-serif; font-size:14px;
+  display:flex; flex-direction:column;
+}
+header{
+  background:var(--card); border-bottom:2px solid var(--red);
+  padding:0 20px; display:flex; align-items:center;
+  justify-content:space-between; height:52px; flex-shrink:0; z-index:200;
+}
+.logo{ font-family:'Bebas Neue',sans-serif; font-size:20px; letter-spacing:2px;
+  display:flex; align-items:center; gap:6px; }
+.logo span{color:var(--red);} .logo em{color:var(--gold);font-style:normal;font-size:11px;letter-spacing:3px;}
+#user-info{ display:none; align-items:center; gap:10px; font-size:13px; color:var(--muted); }
+#user-info strong{ color:var(--text); font-family:'DM Mono',monospace; }
+#btn-logout{ background:none; border:1px solid var(--border); color:var(--muted);
+  padding:5px 10px; border-radius:var(--radius); font-size:12px; cursor:pointer; transition:all .2s; }
+#btn-logout:hover{ border-color:var(--red); color:var(--red); }
+.screen{ display:none; flex:1; overflow:hidden; }
+.screen.active{ display:flex; }
+#screen-login{ align-items:center; justify-content:center; padding:40px 20px; }
+.login-box{
+  background:var(--card); border:1px solid var(--border); border-top:3px solid var(--red);
+  border-radius:12px; padding:38px; width:100%; max-width:400px;
+}
+.login-box h1{ font-family:'Bebas Neue',sans-serif; font-size:30px; letter-spacing:2px; margin-bottom:6px; }
+.login-box h1 span{color:var(--red);}
+.sub{ color:var(--muted); font-size:13px; margin-bottom:26px; line-height:1.6; }
+.field{ margin-bottom:16px; }
+.field label{ display:block; font-size:11px; font-weight:600; letter-spacing:1px;
+  color:var(--muted); text-transform:uppercase; margin-bottom:6px; }
+.field input{
+  width:100%; background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius); color:var(--text); padding:11px 13px;
+  font-size:15px; font-family:'DM Mono',monospace; outline:none;
+  transition:border-color .2s; -webkit-appearance:none;
+}
+.field input:focus{ border-color:var(--red); }
+.field input::placeholder{ color:var(--muted); opacity:.5; }
+.pin-hint{ font-size:11px; color:var(--muted); margin-top:5px; line-height:1.5; }
+#btn-entrar{
+  width:100%; background:var(--red); color:#fff; border:none;
+  border-radius:var(--radius); padding:13px; font-size:14px; font-weight:600;
+  cursor:pointer; margin-top:8px; transition:opacity .2s,transform .1s; letter-spacing:.4px;
+}
+#btn-entrar:hover:not(:disabled){opacity:.88;}
+#btn-entrar:active:not(:disabled){transform:scale(.98);}
+#btn-entrar:disabled{opacity:.4;cursor:not-allowed;}
+.login-msg{ margin-top:12px; padding:10px 14px; border-radius:var(--radius);
+  font-size:13px; line-height:1.5; display:none; }
+.login-msg.error{background:#2a0a0a;border:1px solid #5a1a1a;color:#ff7a7a;display:block;}
+.login-msg.info {background:#0a1a2a;border:1px solid #1a3a6a;color:#7ab8ff;display:block;}
+#screen-album{ flex-direction:row; }
+#panel-left{
+  width: var(--panel-left); min-width: 280px; max-width: 600px;
+  display:flex; flex-direction:column;
+  border-right:1px solid var(--border); flex-shrink:0; overflow:hidden;
+}
+#resizer{
+  width:5px; background:var(--border); cursor:col-resize; flex-shrink:0;
+  transition:background .15s; position:relative; z-index:10;
+}
+#resizer:hover, #resizer.dragging{ background:var(--red); }
+#resizer::after{
+  content:''; position:absolute; top:50%; left:50%;
+  transform:translate(-50%,-50%);
+  width:1px; height:40px; background:var(--muted); border-radius:2px; opacity:.4;
+}
+#panel-right{ flex:1; display:flex; flex-direction:column; overflow:hidden; min-width:300px; }
+.panel-header{
+  background:var(--card); border-bottom:1px solid var(--border);
+  padding:10px 16px; font-size:11px; font-weight:600; letter-spacing:1px;
+  text-transform:uppercase; color:var(--muted); flex-shrink:0;
+  display:flex; align-items:center; gap:8px;
+}
+.panel-header .dot{ width:7px; height:7px; border-radius:50%; background:var(--red); }
+.panel-header .dot.green{ background:var(--green); }
+#album-content{ flex:1; overflow-y:auto; padding:14px 16px 40px; }
+.total-bar{
+  background:var(--card); border:1px solid var(--border); border-radius:10px;
+  padding:12px 16px; margin-bottom:14px; display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+}
+.pct-num{ font-family:'Bebas Neue',sans-serif; font-size:36px; line-height:1; color:var(--gold); min-width:70px; }
+.pct-num span{ font-size:16px; color:var(--muted); }
+.bar-wrap{ flex:1; min-width:120px; }
+.bar-label{ font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; margin-bottom:5px; }
+.bar-track{ height:6px; background:var(--surface); border-radius:3px; overflow:hidden; }
+.bar-fill{ height:100%; background:linear-gradient(90deg,var(--red),var(--gold)); border-radius:3px; transition:width .6s ease; }
+.total-counts{ font-size:11px; color:var(--muted); margin-top:3px; }
+.total-counts strong{ color:var(--text); }
+.save-row{ display:flex; align-items:center; gap:8px; }
+#btn-guardar{
+  background:var(--green); color:#000; border:none; border-radius:var(--radius);
+  padding:9px 18px; font-size:12px; font-weight:700; cursor:pointer;
+  transition:opacity .2s,transform .1s; white-space:nowrap;
+}
+#btn-guardar:hover:not(:disabled){opacity:.88;}
+#btn-guardar:active:not(:disabled){transform:scale(.97);}
+#btn-guardar:disabled{opacity:.4;cursor:not-allowed;}
+.save-msg{ font-size:11px; padding:4px 9px; border-radius:var(--radius); display:none; }
+.save-msg.ok   {background:#0a2a15;color:#6bffaa;display:inline-block;}
+.save-msg.error{background:#2a0a0a;color:#ff7a7a;display:inline-block;}
+.search-bar{ display:flex; gap:6px; margin-bottom:12px; }
+.search-bar input{
+  flex:1; background:var(--surface); border:1px solid var(--border);
+  border-radius:var(--radius); color:var(--text); padding:8px 11px;
+  font-size:12px; outline:none; transition:border-color .2s;
+}
+.search-bar input:focus{ border-color:var(--red); }
+.filter-btn{
+  background:var(--surface); border:1px solid var(--border); border-radius:var(--radius);
+  color:var(--muted); padding:8px 10px; font-size:11px; cursor:pointer; transition:all .2s; white-space:nowrap;
+}
+.filter-btn.active,.filter-btn:hover{ border-color:var(--gold); color:var(--gold); }
+#paises-grid{ display:flex; flex-direction:column; gap:8px; }
+.pais-card{ background:var(--card); border:1px solid var(--border); border-radius:8px; overflow:hidden; transition:border-color .2s; }
+.pais-card.completo{ border-color:var(--green); }
+.pais-header{ display:flex; align-items:center; gap:8px; padding:9px 12px; cursor:pointer; user-select:none; background:var(--surface); }
+.pais-header:hover{ background:#212130; }
+.pais-flag  { font-size:17px; line-height:1; flex-shrink:0; }
+.pais-nombre{ font-weight:600; font-size:12px; flex:1; }
+.pais-codigo{ font-family:'DM Mono',monospace; font-size:9px; color:var(--muted); flex-shrink:0; }
+.pais-mini-bar { width:44px; height:3px; background:var(--border); border-radius:2px; overflow:hidden; flex-shrink:0; }
+.pais-mini-fill{ height:100%; background:var(--green); border-radius:2px; transition:width .4s; }
+.pais-prog{ display:flex; align-items:center; gap:5px; font-family:'DM Mono',monospace; font-size:10px; flex-shrink:0; }
+.pais-prog .n{ color:var(--text); font-weight:600; }
+.pais-prog .t{ color:var(--muted); }
+.pais-prog .pct{ min-width:30px; text-align:right; font-size:9px; padding:2px 4px; border-radius:6px; background:var(--border); color:var(--muted); }
+.pais-prog .pct.done{ background:var(--green-dim); color:var(--green); }
+.chevron{ font-size:9px; color:var(--muted); flex-shrink:0; transition:transform .2s; }
+.pais-header.abierto .chevron{ transform:rotate(90deg); }
+.pais-cromos{ padding:10px 12px; display:none; }
+.pais-cromos.open{ display:block; }
+.cromos-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(46px,1fr)); gap:4px; }
+.cromo-btn{
+  background:var(--surface); border:1px solid var(--border); border-radius:4px;
+  color:var(--muted); font-family:'DM Mono',monospace; font-size:9px;
+  padding:6px 2px; text-align:center; cursor:pointer; transition:all .12s;
+  user-select:none; -webkit-tap-highlight-color:transparent; line-height:1;
+}
+.cromo-btn:hover{ border-color:var(--gold); color:var(--gold); }
+.cromo-btn.marcado{ background:var(--green-dim); border-color:var(--green); color:var(--green); font-weight:600; }
+.pais-actions{ display:flex; gap:6px; margin-top:8px; padding-top:8px; border-top:1px solid var(--border); }
+.pais-action-btn{
+  background:none; border:1px solid var(--border); border-radius:var(--radius);
+  color:var(--muted); font-size:10px; padding:4px 8px; cursor:pointer; transition:all .2s;
+}
+.pais-action-btn:hover{ border-color:var(--gold); color:var(--gold); }
+#dashboard-frame{ flex:1; border:none; width:100%; display:block; }
+#loader{
+  display:none; position:fixed; inset:0; background:rgba(10,10,15,.78);
+  z-index:999; align-items:center; justify-content:center; flex-direction:column; gap:14px;
+}
+#loader.active{ display:flex; }
+.spinner{ width:32px; height:32px; border:3px solid var(--border); border-top-color:var(--red);
+  border-radius:50%; animation:spin .65s linear infinite; }
+@keyframes spin{ to{ transform:rotate(360deg); } }
+.loader-text{ font-size:13px; color:var(--muted); }
+@media (max-width:700px){
+  #screen-album{ flex-direction:column; }
+  #panel-left{ width:100% !important; max-width:100%; border-right:none; border-bottom:1px solid var(--border); max-height:50vh; }
+  #resizer{ width:100%; height:4px; cursor:row-resize; }
+  #resizer::after{ width:40px; height:1px; }
+  #panel-right{ min-height:50vh; }
+  #album-content{ padding:10px 10px 30px; }
+  .cromos-grid{ grid-template-columns:repeat(auto-fill,minmax(40px,1fr)); }
+  .login-box{ padding:26px 18px; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">ÁLBUM <span>MUNDIAL</span>&nbsp;<em>FIFA 2026</em></div>
+  <div id="user-info">
+    <span>Cédula: <strong id="ui-cedula">—</strong></span>
+    <button id="btn-logout" onclick="logout()">Salir</button>
+  </div>
+</header>
+
+<div id="loader"><div class="spinner"></div><div class="loader-text" id="loader-txt">Cargando…</div></div>
+
+<div id="screen-login" class="screen active">
+  <div class="login-box">
+    <h1>Mi <span>Álbum</span></h1>
+    <p class="sub">Ingresa tu cédula y elige un PIN de 4 dígitos. Si es tu primera vez, tu álbum se crea automáticamente.</p>
+    <div class="field">
+      <label>Cédula de identidad</label>
+      <input type="tel" id="inp-cedula" placeholder="Ej: 1234567890" maxlength="12" inputmode="numeric" autocomplete="off"/>
+    </div>
+    <div class="field">
+      <label>PIN (4 dígitos)</label>
+      <input type="password" id="inp-pin" placeholder="••••" maxlength="4" inputmode="numeric" autocomplete="off"/>
+      <div class="pin-hint">Primera vez: elige el PIN que quieras. Próximas visitas: usa ese mismo PIN.</div>
+    </div>
+    <button id="btn-entrar" onclick="entrar()">Entrar al álbum →</button>
+    <div id="login-msg" class="login-msg"></div>
+  </div>
+</div>
+
+<div id="screen-album" class="screen">
+
+  <div id="panel-left">
+    <div class="panel-header"><span class="dot"></span>Mi Álbum · <strong id="hdr-cedula">—</strong></div>
+    <div id="album-content">
+      <div class="total-bar">
+        <div class="pct-num" id="total-pct-num">0<span>%</span></div>
+        <div class="bar-wrap">
+          <div class="bar-label">Progreso total</div>
+          <div class="bar-track"><div class="bar-fill" id="total-bar-fill" style="width:0%"></div></div>
+          <div class="total-counts" id="total-counts">0 de 993 cromos</div>
+        </div>
+        <div class="save-row">
+          <button id="btn-guardar" onclick="guardar()">💾 Guardar</button>
+          <span id="save-msg" class="save-msg"></span>
+        </div>
+      </div>
+      <div class="search-bar">
+        <input type="text" id="inp-buscar" placeholder="Buscar país o código…" oninput="filtrarPaises()"/>
+        <button class="filter-btn active" id="flt-todos"     onclick="setFiltro('todos')">Todos</button>
+        <button class="filter-btn"        id="flt-faltan"    onclick="setFiltro('faltan')">Faltan</button>
+        <button class="filter-btn"        id="flt-completos" onclick="setFiltro('completos')">100%</button>
+      </div>
+      <div id="paises-grid"></div>
+    </div>
+  </div>
+
+  <div id="resizer"></div>
+
+  <div id="panel-right">
+    <div class="panel-header"><span class="dot green"></span>Mi Dashboard · <span id="dash-cedula">—</span></div>
+    <!-- SIN src fijo — se carga en abrirAlbum() con la cédula -->
+    <iframe id="dashboard-frame" allowfullscreen></iframe>
+  </div>
+
+</div>
+
+<script>
+/* ══ CONFIGURACIÓN ══ */
+const FS_URL   = 'https://services3.arcgis.com/PYyU96woLS4j2PN8/arcgis/rest/services/Album_Mundial_2026/FeatureServer/0';
+const FS_TOKEN = '';
+const DASH_URL = 'https://glxecuador.maps.arcgis.com/apps/dashboards/121c8f3b8e404429ba3276cc5ac55034';
+
+const ALBUM = {
+  FWC:{nombre:'Portada y presentación',bandera:'🌍',total:19},
+  MEX:{nombre:'México',               bandera:'🇲🇽',total:20},
+  RSA:{nombre:'Sudáfrica',            bandera:'🇿🇦',total:20},
+  KOR:{nombre:'Corea del Sur',        bandera:'🇰🇷',total:20},
+  CZE:{nombre:'Rep. Checa',           bandera:'🇨🇿',total:20},
+  CAN:{nombre:'Canadá',               bandera:'🇨🇦',total:20},
+  BIH:{nombre:'Bosnia y Herz.',       bandera:'🇧🇦',total:20},
+  QAT:{nombre:'Catar',                bandera:'🇶🇦',total:20},
+  SUI:{nombre:'Suiza',                bandera:'🇨🇭',total:20},
+  BRA:{nombre:'Brasil',               bandera:'🇧🇷',total:20},
+  MAR:{nombre:'Marruecos',            bandera:'🇲🇦',total:20},
+  HAI:{nombre:'Haití',                bandera:'🇭🇹',total:20},
+  SCO:{nombre:'Escocia',              bandera:'🏴󠁧󠁢󠁳󠁣󠁴󠁿',total:20},
+  USA:{nombre:'Estados Unidos',       bandera:'🇺🇸',total:20},
+  PAR:{nombre:'Paraguay',             bandera:'🇵🇾',total:20},
+  AUS:{nombre:'Australia',            bandera:'🇦🇺',total:20},
+  TUR:{nombre:'Turquía',              bandera:'🇹🇷',total:20},
+  GER:{nombre:'Alemania',             bandera:'🇩🇪',total:20},
+  CUW:{nombre:'Curazao',              bandera:'🇨🇼',total:20},
+  CIV:{nombre:'Costa de Marfil',      bandera:'🇨🇮',total:20},
+  ECU:{nombre:'Ecuador',              bandera:'🇪🇨',total:20},
+  NED:{nombre:'Países Bajos',         bandera:'🇳🇱',total:20},
+  JPN:{nombre:'Japón',                bandera:'🇯🇵',total:20},
+  SWE:{nombre:'Suecia',               bandera:'🇸🇪',total:20},
+  TUN:{nombre:'Túnez',                bandera:'🇹🇳',total:20},
+  BEL:{nombre:'Bélgica',             bandera:'🇧🇪',total:20},
+  EGY:{nombre:'Egipto',               bandera:'🇪🇬',total:20},
+  IRN:{nombre:'Irán',                 bandera:'🇮🇷',total:20},
+  NZL:{nombre:'Nueva Zelanda',        bandera:'🇳🇿',total:20},
+  ESP:{nombre:'España',               bandera:'🇪🇸',total:20},
+  CPV:{nombre:'Cabo Verde',           bandera:'🇨🇻',total:20},
+  KSA:{nombre:'Arabia Saudita',       bandera:'🇸🇦',total:20},
+  URU:{nombre:'Uruguay',              bandera:'🇺🇾',total:20},
+  FRA:{nombre:'Francia',              bandera:'🇫🇷',total:20},
+  SEN:{nombre:'Senegal',              bandera:'🇸🇳',total:20},
+  IRQ:{nombre:'Irak',                 bandera:'🇮🇶',total:20},
+  NOR:{nombre:'Noruega',              bandera:'🇳🇴',total:20},
+  ARG:{nombre:'Argentina',            bandera:'🇦🇷',total:20},
+  ALG:{nombre:'Argelia',              bandera:'🇩🇿',total:20},
+  AUT:{nombre:'Austria',              bandera:'🇦🇹',total:20},
+  JOR:{nombre:'Jordania',             bandera:'🇯🇴',total:20},
+  POR:{nombre:'Portugal',             bandera:'🇵🇹',total:20},
+  COD:{nombre:'R.D. Congo',           bandera:'🇨🇩',total:20},
+  UZB:{nombre:'Uzbekistán',           bandera:'🇺🇿',total:20},
+  COL:{nombre:'Colombia',             bandera:'🇨🇴',total:20},
+  ENG:{nombre:'Inglaterra',           bandera:'🏴󠁧󠁢󠁥󠁮󠁧󠁿',total:20},
+  CRO:{nombre:'Croacia',              bandera:'🇭🇷',total:20},
+  GHA:{nombre:'Ghana',                bandera:'🇬🇭',total:20},
+  PAN:{nombre:'Panamá',               bandera:'🇵🇦',total:20},
+  CC: {nombre:'Especiales Coca-Cola', bandera:'🏆',total:14},
+};
+const TOTAL_ALBUM = 993;
+const codigos = cod => Array.from({length:ALBUM[cod].total},(_,i)=>`${cod}${i+1}`);
+
+let SESSION=null, FILTRO='todos', HAY_CAMBIOS=false, filtroTimer=null;
+const $=id=>document.getElementById(id);
+function loader(on,txt){$('loader').classList.toggle('active',on);if(txt)$('loader-txt').textContent=txt;}
+function loginMsg(tipo,txt){const e=$('login-msg');e.className='login-msg'+(tipo?' '+tipo:'');e.textContent=txt;}
+
+async function arcgis(endpoint,params){
+  params.f='json';
+  if(FS_TOKEN) params.token=FS_TOKEN;
+  const res=await fetch(FS_URL+endpoint,{
+    method:'POST',
+    headers:{'Content-Type':'application/x-www-form-urlencoded'},
+    body:new URLSearchParams(params).toString()
+  });
+  const data=await res.json();
+  if(data.error) throw new Error(`[${data.error.code}] ${data.error.message}`);
+  return data;
+}
+
+async function buscarCedula(cedula){
+  const safe=cedula.replace(/'/g,"''");
+  const data=await arcgis('/query',{
+    where:`cedula='${safe}'`,outFields:'*',returnGeometry:false,resultRecordCount:1
+  });
+  return(data.features&&data.features.length>0)?data.features[0]:null;
+}
+
+async function crearRegistro(cedula,pin){
+  const attrs={cedula:String(cedula),pin_hash:String(pin),total_tengo:0,pct_total:0.0};
+  Object.keys(ALBUM).forEach(cod=>{attrs[`sel_${cod.toLowerCase()}`]='';});
+  const data=await arcgis('/addFeatures',{features:JSON.stringify([{attributes:attrs}])});
+  if(!data.addResults||!data.addResults[0].success){
+    const e=data.addResults?.[0]?.error;
+    throw new Error(e?`${e.code}: ${e.description}`:'Error al crear registro');
+  }
+  return data.addResults[0].objectId;
+}
+
+async function actualizarRegistro(objectId,marcados){
+  const attrs={OBJECTID:objectId};
+  let tengo=0;
+  Object.keys(ALBUM).forEach(cod=>{
+    const arr=Array.from(marcados[cod]||new Set());
+    attrs[`sel_${cod.toLowerCase()}`]=arr.join(' ');
+    tengo+=arr.length;
+  });
+  attrs.total_tengo=tengo;
+  attrs.pct_total=parseFloat((tengo/TOTAL_ALBUM*100).toFixed(1));
+  const data=await arcgis('/updateFeatures',{features:JSON.stringify([{attributes:attrs}])});
+  if(!data.updateResults||!data.updateResults[0].success){
+    const e=data.updateResults?.[0]?.error;
+    throw new Error(e?`${e.code}: ${e.description}`:'Error al guardar');
+  }
+}
+
+async function entrar(){
+  const cedula=$('inp-cedula').value.trim();
+  const pin=$('inp-pin').value.trim();
+  loginMsg('','');
+  if(!/^\d{6,12}$/.test(cedula)){loginMsg('error','Cédula inválida. Solo números, 6 a 12 dígitos.');return;}
+  if(!/^\d{4}$/.test(pin)){loginMsg('error','El PIN debe ser exactamente 4 dígitos.');return;}
+  $('btn-entrar').disabled=true;
+  loader(true,'Verificando cédula…');
+  try{
+    const feat=await buscarCedula(cedula);
+    if(!feat){
+      loader(true,'Creando tu álbum…');
+      loginMsg('info','Primera vez: creando tu álbum…');
+      const oid=await crearRegistro(cedula,pin);
+      SESSION={cedula,objectId:oid,
+        marcados:Object.fromEntries(Object.keys(ALBUM).map(c=>[c,new Set()]))};
+      abrirAlbum();
+    } else {
+      if(String(feat.attributes.pin_hash)!==String(pin)){
+        loader(false);loginMsg('error','PIN incorrecto.');
+        $('btn-entrar').disabled=false;return;
+      }
+      const marcados={};
+      Object.keys(ALBUM).forEach(cod=>{
+        const raw=feat.attributes[`sel_${cod.toLowerCase()}`]||'';
+        marcados[cod]=new Set(raw.split(' ').filter(Boolean));
+      });
+      SESSION={cedula,objectId:feat.attributes.OBJECTID,marcados};
+      abrirAlbum();
+    }
+  }catch(e){
+    loader(false);loginMsg('error','Error: '+e.message);
+    $('btn-entrar').disabled=false;
+  }
+}
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&$('screen-login').classList.contains('active'))entrar();
+});
+
+function abrirAlbum(){
+  loader(false); HAY_CAMBIOS=false;
+  $('btn-entrar').disabled=false;
+  $('ui-cedula').textContent=SESSION.cedula;
+  $('hdr-cedula').textContent=SESSION.cedula;
+  $('dash-cedula').textContent=SESSION.cedula;
+  $('user-info').style.display='flex';
+  $('screen-login').classList.remove('active');
+  $('screen-album').classList.add('active');
+
+  // ── Cargar dashboard filtrado por la cédula del usuario ──
+  $('dashboard-frame').src = DASH_URL + '?cedula=' + encodeURIComponent(SESSION.cedula);
+
+  renderAlbum();
+  actualizarTotales();
+}
+
+function logout(){
+  if(HAY_CAMBIOS&&!confirm('Tienes cambios sin guardar. ¿Salir de todas formas?'))return;
+  SESSION=null;HAY_CAMBIOS=false;
+  $('inp-cedula').value='';$('inp-pin').value='';
+  loginMsg('','');$('paises-grid').innerHTML='';
+  $('user-info').style.display='none';
+  // Limpiar el iframe al salir para no dejar datos de otro usuario
+  $('dashboard-frame').src='about:blank';
+  $('screen-album').classList.remove('active');
+  $('screen-login').classList.add('active');
+}
+
+function renderAlbum(){
+  const grid=$('paises-grid');grid.innerHTML='';
+  Object.entries(ALBUM).forEach(([cod,info])=>{
+    const card=document.createElement('div');
+    card.className='pais-card';card.id='card-'+cod;
+    card.dataset.cod=cod;card.dataset.nombre=info.nombre.toLowerCase();
+    card.innerHTML=`
+      <div class="pais-header" id="hdr-${cod}" onclick="toggleCard('${cod}')">
+        <span class="pais-flag">${info.bandera}</span>
+        <span class="pais-nombre">${info.nombre}</span>
+        <span class="pais-codigo">${cod}</span>
+        <div class="pais-mini-bar"><div class="pais-mini-fill" id="mini-${cod}" style="width:0%"></div></div>
+        <div class="pais-prog">
+          <span class="n" id="n-${cod}">0</span><span class="t">/${info.total}</span>
+          <span class="pct" id="pct-${cod}">0%</span>
+        </div>
+        <span class="chevron">▶</span>
+      </div>
+      <div class="pais-cromos" id="cromos-${cod}">
+        <div class="cromos-grid" id="grid-${cod}"></div>
+        <div class="pais-actions">
+          <button class="pais-action-btn" onclick="marcarTodos('${cod}')">✓ Todos</button>
+          <button class="pais-action-btn" onclick="desmarcarTodos('${cod}')">✗ Ninguno</button>
+        </div>
+      </div>`;
+    grid.appendChild(card);
+    const ge=$('grid-'+cod);
+    codigos(cod).forEach(cromo=>{
+      const btn=document.createElement('button');
+      btn.className='cromo-btn'+(SESSION.marcados[cod].has(cromo)?' marcado':'');
+      btn.textContent=cromo;btn.id='cromo-'+cromo;
+      btn.onclick=()=>toggleCromo(cod,cromo,btn);
+      ge.appendChild(btn);
+    });
+    actualizarPais(cod);
+  });
+}
+
+function toggleCard(cod){
+  const el=$('cromos-'+cod),hdr=$('hdr-'+cod);
+  hdr.classList.toggle('abierto',el.classList.toggle('open'));
+}
+function toggleCromo(cod,cromo,btn){
+  SESSION.marcados[cod].has(cromo)?SESSION.marcados[cod].delete(cromo):SESSION.marcados[cod].add(cromo);
+  btn.classList.toggle('marcado',SESSION.marcados[cod].has(cromo));
+  HAY_CAMBIOS=true;actualizarPais(cod);actualizarTotales();
+}
+function marcarTodos(cod){
+  codigos(cod).forEach(c=>{SESSION.marcados[cod].add(c);const b=$('cromo-'+c);if(b)b.classList.add('marcado');});
+  HAY_CAMBIOS=true;actualizarPais(cod);actualizarTotales();
+}
+function desmarcarTodos(cod){
+  SESSION.marcados[cod].clear();
+  codigos(cod).forEach(c=>{const b=$('cromo-'+c);if(b)b.classList.remove('marcado');});
+  HAY_CAMBIOS=true;actualizarPais(cod);actualizarTotales();
+}
+function actualizarPais(cod){
+  const n=SESSION.marcados[cod].size,t=ALBUM[cod].total,pct=Math.round(n/t*100);
+  $('n-'+cod).textContent=n;
+  const pe=$('pct-'+cod);pe.textContent=pct+'%';pe.className='pct'+(pct===100?' done':'');
+  $('mini-'+cod).style.width=pct+'%';
+  $('card-'+cod).classList.toggle('completo',pct===100);
+}
+function actualizarTotales(){
+  let tengo=0;Object.keys(ALBUM).forEach(cod=>{tengo+=SESSION.marcados[cod].size;});
+  const pct=Math.round(tengo/TOTAL_ALBUM*100);
+  $('total-pct-num').innerHTML=pct+'<span>%</span>';
+  $('total-bar-fill').style.width=pct+'%';
+  $('total-counts').innerHTML=`<strong>${tengo}</strong> de ${TOTAL_ALBUM} cromos`;
+}
+
+function filtrarPaises(){clearTimeout(filtroTimer);filtroTimer=setTimeout(_filtrar,120);}
+function setFiltro(f){
+  FILTRO=f;
+  ['todos','faltan','completos'].forEach(x=>$('flt-'+x).classList.toggle('active',x===f));
+  _filtrar();
+}
+function _filtrar(){
+  const q=$('inp-buscar').value.toLowerCase().trim();
+  document.querySelectorAll('.pais-card').forEach(card=>{
+    const cod=card.dataset.cod,nombre=card.dataset.nombre;
+    const ratio=SESSION.marcados[cod].size/ALBUM[cod].total;
+    let vis=true;
+    if(q)vis=nombre.includes(q)||cod.toLowerCase().includes(q)||codigos(cod).some(c=>c.toLowerCase().includes(q));
+    if(FILTRO==='faltan')    vis=vis&&ratio<1;
+    if(FILTRO==='completos') vis=vis&&ratio===1;
+    card.style.display=vis?'':'none';
+  });
+}
+
+async function guardar(){
+  if(!SESSION)return;
+  const btn=$('btn-guardar'),msg=$('save-msg');
+  btn.disabled=true;btn.textContent='Guardando…';msg.className='save-msg';
+  loader(true,'Guardando en ArcGIS…');
+  try{
+    await actualizarRegistro(SESSION.objectId,SESSION.marcados);
+    HAY_CAMBIOS=false;
+    msg.className='save-msg ok';msg.textContent='✓ Guardado';
+    // Recargar el dashboard para reflejar los cambios guardados
+    $('dashboard-frame').src = DASH_URL + '?cedula=' + encodeURIComponent(SESSION.cedula);
+    setTimeout(()=>{msg.className='save-msg';},4000);
+  }catch(e){
+    msg.className='save-msg error';msg.textContent='Error: '+e.message;
+  }
+  loader(false);btn.disabled=false;btn.textContent='💾 Guardar';
+}
+window.addEventListener('beforeunload',e=>{if(HAY_CAMBIOS){e.preventDefault();e.returnValue='';}});
+
+(function(){
+  const resizer=$('resizer');
+  const left=$('panel-left');
+  let dragging=false,startX=0,startW=0;
+  function onDown(e){
+    dragging=true;startX=e.clientX||e.touches?.[0]?.clientX||0;
+    startW=left.offsetWidth;resizer.classList.add('dragging');
+    document.body.style.cursor='col-resize';document.body.style.userSelect='none';
+  }
+  function onMove(e){
+    if(!dragging)return;
+    const x=e.clientX||(e.touches?.[0]?.clientX||0);
+    const newW=Math.min(Math.max(startW+(x-startX),220),window.innerWidth-300);
+    left.style.width=newW+'px';
+    document.documentElement.style.setProperty('--panel-left',newW+'px');
+  }
+  function onUp(){
+    if(!dragging)return;dragging=false;
+    resizer.classList.remove('dragging');
+    document.body.style.cursor='';document.body.style.userSelect='';
+  }
+  resizer.addEventListener('mousedown',onDown);
+  resizer.addEventListener('touchstart',onDown,{passive:true});
+  document.addEventListener('mousemove',onMove);
+  document.addEventListener('touchmove',onMove,{passive:true});
+  document.addEventListener('mouseup',onUp);
+  document.addEventListener('touchend',onUp);
+})();
+</script>
+</body>
+</html>
